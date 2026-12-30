@@ -1,0 +1,16 @@
+
+#bubblePanel{position:fixed;z-index:8;width:min(420px,94vw);padding:12px;background:#343341;color:#fff;border-radius:16px;box-shadow:0 12px 42px #211c3940}
+#bubblePanel button{background:transparent;color:inherit;padding:0 8px;height:31px}
+#bubblePanel button:hover{background:#ffffff22}
+#bubblePanel .row{gap:3px}
+#noteBody{outline:none;overflow:auto;max-height:30vh;min-height:min(130px,21vh);white-space:pre-wrap;overflow-wrap:anywhere;user-select:text;line-height:1.55;padding:10px 6px;font-size:15px}
+#noteBody:empty:before{content:'Write a note…';color:#c3c2cf;pointer-events:none}
+#noteBody a{color:#cabdff;text-decoration:underline}
+#noteBody b{white-space:inherit;overflow:visible}
+#noteBody ul,#noteBody ol{margin:0;padding-left:22px}
+#noteBody p{margin:0}
+#noteHeading{flex:1;font-size:13px;color:#dedbed}
+.hasNote:after{content:'';width:13px;height:12px;flex:none;background:linear-gradient(currentColor,currentColor) 0 0/100% 2px,linear-gradient(currentColor,currentColor) 0 5px/80% 2px,linear-gradient(currentColor,currentColor) 0 10px/55% 2px;background-repeat:no-repeat;opacity:.7}
+.play .hasNote:after{visibility:hidden}
+#bubblePanel small{font-size:12px;color:#cfccda}
+#bubblePanel[hidden]{display:none}

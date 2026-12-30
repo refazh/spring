@@ -1,0 +1,86 @@
+.play.slides #canvas{display:none}
+body.play.slides,#deck{background:#000;color:#fff}
+#deck{position:fixed;inset:0;display:none;overflow:auto;overscroll-behavior:contain;scroll-padding:8vh 0 100px}
+.play.slides #deck{display:block;padding:0}
+#deck #sheet{width:min(86vw,1360px);min-height:100dvh;margin:auto;padding:10vh 0 110px;display:grid;grid-template-columns:100%;grid-template-areas:"crumb" "title" "brace" "points" "note";align-content:center;gap:0;color:#fff;background:none;border:0;border-radius:0;box-shadow:none;overflow:visible}
+#deck #crumb{grid-area:crumb}
+#deck #titleSlide{grid-area:title;margin:0;font-size:clamp(32px,4.4vw,64px);line-height:1.18;letter-spacing:-.035em;overflow-wrap:anywhere}
+#deck #titleSlide .topic-media{display:block;margin:0 0 clamp(16px,2.6vh,28px)}
+#deck #titleSlide .topic-media img{display:block;max-width:100%;max-height:min(34vh,320px);width:auto;height:auto;border-radius:14px;object-fit:contain;cursor:zoom-in}
+#deck .COVER #titleSlide .topic-media img{margin:0 auto}
+#deck .BRACE_OVERVIEW #titleSlide .topic-media img{margin-left:auto}
+#deck #points button .topic-media{display:block;margin:0 0 .35em}
+#deck #points button .topic-media img{display:block;max-width:100%;max-height:clamp(70px,12vh,150px);width:auto;height:auto;border-radius:10px;object-fit:contain;cursor:zoom-in}
+#deck #titleSlide.clickable,#deck #crumb.clickable{cursor:pointer}
+#deck #titleSlide.clickable:hover,#deck #titleSlide.clickable:focus-visible,#deck #crumb.clickable:hover,#deck #crumb.clickable:focus-visible{color:#4f9bff}
+#deck #titleSlide b,#deck #titleSlide strong{font-weight:800}
+#deck #titleSlide i,#deck #titleSlide em{font-style:italic}
+#deck #titleSlide u{text-decoration:underline;text-underline-offset:.08em}
+#deck #brace{grid-area:brace}
+#deck #points{grid-area:points;position:relative}
+#deck #points .point-indicator{position:absolute;left:0;top:0;font-size:clamp(13px,1.6vw,22px);line-height:1;color:#fff;pointer-events:none;transition:transform .55s cubic-bezier(.25,.55,.3,1);will-change:transform}
+#deck #stageNote{grid-area:note;align-self:start;overflow-wrap:anywhere;text-align:left;max-height:none}
+#deck #stageNote:before{color:#9a9aa8}
+#deck #stageNoteBody a{color:#8ab4ff}
+#deck #points b,#deck #points strong{font-weight:800}
+#deck #points i,#deck #points em{font-style:italic}
+#deck #points u{text-decoration:underline;text-underline-offset:.09em}
+
+#deck #sheet.COVER{padding-inline:4vw;text-align:center;grid-template-areas:"title" "note"}
+#deck .COVER #titleSlide{font-size:clamp(42px,5.4vw,68px)}
+#deck .COVER #crumb,#deck .COVER #brace,#deck .COVER #points{display:none}
+#deck .COVER #stageNote{max-width:760px;margin:clamp(26px,5vh,54px) auto 0;padding-top:clamp(18px,3vh,30px);border-top:1px solid #2b2b2b;font-size:clamp(17px,1.7vw,24px);color:#d4d4de}
+
+#deck #sheet.BRACE_OVERVIEW{grid-template-columns:minmax(0,40fr) clamp(24px,4vw,65px) minmax(0,54fr);grid-template-areas:"title brace points" "note note note";align-items:center;column-gap:4vw}
+#deck .BRACE_OVERVIEW #titleSlide{text-align:right;font-size:clamp(24px,3.6vw,54px)}
+#deck .BRACE_OVERVIEW #brace{display:block;width:100%;height:100%;min-height:96px;stroke:#fff;stroke-width:2.6}
+#deck .BRACE_OVERVIEW #points{display:flex;flex-direction:column;align-items:stretch;gap:clamp(12px,2.6vh,38px);overflow:visible}
+#deck .BRACE_OVERVIEW #stageNote{width:100%;max-width:960px;margin-top:clamp(26px,5vh,52px);padding-top:clamp(18px,2.6vh,28px);border-top:1px solid #2a2a2a;font-size:clamp(16px,1.5vw,22px);color:#d4d4de}
+
+#deck #sheet.DETAIL_LIST{grid-template-columns:100%;grid-template-areas:"crumb" "title" "points" "note";width:min(78vw,1160px)}
+#deck .DETAIL_LIST #crumb{display:block;font-size:14px;color:#fff;overflow-wrap:anywhere}
+#crumb:after{content:'';display:block;margin:12px 0 30px;background:#fff;width:36px;height:3px}
+#deck .DETAIL_LIST #titleSlide{font-size:clamp(30px,4vw,44px);margin-bottom:4vh}
+#deck .DETAIL_LIST #points{display:flex;flex-direction:column;align-items:stretch;gap:clamp(10px,2vh,26px);overflow:visible}
+#deck .DETAIL_LIST #stageNote{max-width:72ch;margin-top:clamp(18px,3.6vh,38px);padding:2px 0 2px clamp(14px,1.4vw,22px);border-top:0;border-left:2px solid #3c3c46;font-size:clamp(15px,1.35vw,20px);color:#cfcfda}
+
+#deck #points button{color:white;position:relative;display:block;width:100%;height:auto;text-align:left;padding:5px 0;font-size:clamp(20px,2.7vw,42px);font-weight:600;letter-spacing:-.02em;background:none;line-height:1.28;overflow-wrap:anywhere;transition:opacity .45s cubic-bezier(.25,.55,.3,1),color .45s cubic-bezier(.25,.55,.3,1);white-space:normal;border-radius:4px}
+#deck #points [data-state=DIMMED]{opacity:.55}
+#deck #points [data-state=HIDDEN]{opacity:0;pointer-events:none}
+#deck #points button:enabled:is(:hover,:focus-visible){color:#4f9bff;opacity:1}
+#deck .DETAIL_LIST #points button{padding-left:1.4em;font-size:clamp(20px,2.4vw,36px)}
+
+.play.slides #nav{background:#171717e8;border-color:#333;color:#fff;transition:opacity .28s}
+#deck :focus-visible,.slides #nav :is(button,select):focus-visible{outline-color:#cbbcff}
+.slides #nav :is(button,select){background:#171717;color:white}
+.slides #nav button:hover{background:#333}
+.slides #nav small{color:#ccc}
+.slides #caption{display:none}
+.slides #nav.quiet:not(:hover):not(:focus-within){opacity:0}
+.slides #nav #notesToggle[aria-pressed=false]{opacity:1;color:#b9b9c6;text-decoration:line-through}
+
+@media(max-width:900px){
+ #deck #sheet.BRACE_OVERVIEW{grid-template-columns:minmax(0,38fr) clamp(18px,3vw,42px) minmax(0,58fr);column-gap:3vw;width:90vw}
+}
+@media(max-width:650px){
+ #deck #sheet{padding:8vh 0 104px}
+ #deck #sheet.BRACE_OVERVIEW{column-gap:12px;width:92vw}
+ #deck .COVER #titleSlide{font-size:36px}
+ #deck .BRACE_OVERVIEW #titleSlide{font-size:clamp(19px,3.6vw,28px)}
+ #deck #points button,#deck .DETAIL_LIST #points button{font-size:18px}
+ #deck .DETAIL_LIST #titleSlide{font-size:clamp(26px,6vw,34px)}
+ #deck #stageNote{font-size:15px}
+ #deck .COVER #stageNote{font-size:16px}
+ #deck #points{gap:12px}
+ .slides #nav #caption{display:none}
+}
+@media(max-width:420px){
+ #deck #sheet{padding:6vh 0 100px}
+ #deck .BRACE_OVERVIEW #brace{min-height:64px}
+ #deck .BRACE_OVERVIEW{gap:0}
+ .slides #nav{padding:4px;max-width:97vw}
+ .slides #nav #notesToggle span{display:none}
+}
+@media(prefers-reduced-motion:reduce){
+ #deck #points button,#nav{transition:none}
+}

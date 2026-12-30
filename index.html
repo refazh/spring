@@ -1,0 +1,449 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sprig · Mind maps</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/app.css">
+<link rel="stylesheet" href="css/slides.css">
+<link rel="stylesheet" href="css/notes.css">
+<link rel="stylesheet" href="css/board.css?v=20261225-21">
+</head>
+<body>
+<header class="edit"><svg style="width:32px;height:32px;color:#6944df;stroke-width:3.6" viewBox="0 0 32 32" aria-hidden="true"><path d="M5 26V12M5 23Q5 16 14 16H20M12 16Q16 15 16 6M5 26H25"/><g fill="currentColor"><circle cx="5" cy="10" r="2"/><circle cx="16" cy="5" r="2"/><circle cx="23" cy="16" r="2"/><circle cx="26" cy="26" r="2"/></g></svg><strong>Sprig</strong><div class="mode-switch edit" role="group" aria-label="Workspace mode"><button type="button" id="modeMap" aria-pressed="true" onclick="switchBoardMode('map')">Mind map</button><button type="button" id="modeBoard" aria-pressed="false" onclick="switchBoardMode('board')">Board</button></div><i></i><input id="boardTitle" type="text" maxlength="80" aria-label="Board title" placeholder="Untitled board" spellcheck="false"><b id="nameplate"></b><button data-i="down" title="File menu" aria-label="File menu" onclick="files.showModal()"></button><small class="wide" id="saved"></small><div style="flex:1"></div><select id="layout" aria-label="Layout" title="Diagram layout" onchange="change(()=>doc.layout=this.value)"><option>Mind map</option><option>Logic chart</option><option>Org chart</option></select><select id="connector" aria-label="Connection style for the whole map" title="Connection style for the whole map" onchange="change(()=>doc.connector=this.value)"><option value="curved">Curved</option><option value="straight">Straight</option><option value="orthogonal">Orthogonal</option></select><i></i><button data-i="list" onclick="showList()" title="Outline" aria-label="Outline"><span class="wide">Outline</span></button><button class="primary" data-i="play" onclick="startPresent()">Present</button></header>
+
+<div hidden id="hint" class="bar center edit"><span id="instruction">Choose another topic.</span> <button type="button" onclick="cancelLink()">Cancel</button></div>
+<div id="branchTools" hidden class="bar center edit"><button type="button" id="detach" onclick="moveBranch(active,null)">Disconnect</button><button type="button" id="attach" onclick="pickParent()">Connect to…</button></div>
+
+<main id="canvas" tabindex="-1"><div id="world"></div></main>
+
+<main id="boardCanvas" tabindex="-1" aria-label="Board canvas">
+ <div id="boardWorld">
+  <svg id="boardEdges" aria-hidden="true"><g id="boardEdgePaths"></g></svg>
+  <div id="boardLabels"></div>
+  <div id="boardNodes"></div>
+ </div>
+ <div id="bEmpty" hidden>Add a character, video, or note card from the toolbar to start your board.</div>
+</main>
+
+<button type="button" id="bSpotlight" class="b-glass b-spot-btn" aria-pressed="true" title="Spotlight mode highlights only the selected card and its direct connections" onclick="toggleBoardSpotlight()">
+ <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+ <span id="bSpotlightText">Spotlight: On</span>
+</button>
+
+<div id="bConnectBar" class="b-glass" role="status" hidden>
+ <span class="b-pulse" aria-hidden="true"></span>
+ <span id="bConnectText">Click a source card to start connecting…</span>
+ <button type="button" onclick="stopBoardConnect()">Cancel</button>
+</div>
+
+<div id="boardTools" class="b-glass b-icon-bar" role="toolbar" aria-label="Board tools">
+ <button type="button" onclick="boardUndo()" title="Undo (Ctrl+Z)" aria-label="Undo">
+  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>
+ </button>
+ <button type="button" onclick="boardRedo()" title="Redo (Ctrl+Y)" aria-label="Redo">
+  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 14l5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/></svg>
+ </button>
+ <span class="b-sep" aria-hidden="true"></span>
+ <button type="button" onclick="addBoardNode('character')" title="Add character card" aria-label="Add character card">
+  <svg class="ico-blue" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+ </button>
+ <button type="button" onclick="addBoardNode('media')" title="Add video or media card" aria-label="Add video or media card">
+  <svg class="ico-rose" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="M10 9l5 3-5 3Z"/></svg>
+ </button>
+ <button type="button" onclick="addBoardNode('note')" title="Add theory or note card" aria-label="Add note card">
+  <svg class="ico-amber" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/></svg>
+ </button>
+ <button type="button" onclick="addBoardNode('todo')" title="Add to-do checklist card" aria-label="Add to-do checklist card">
+  <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M8 12l2.5 2.5L16 9"/></svg>
+ </button>
+ <button type="button" onclick="addBoardNode('text')" title="Add free text" aria-label="Add free text">
+  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6V4h14v2M12 4v16M9 20h6"/></svg>
+ </button>
+ <button type="button" id="bStampBtn" aria-pressed="false" onclick="toggleBoardStamps()" title="Add decorative stamp" aria-label="Add decorative stamp">
+  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l2.9 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l7.1-1.01L12 2z"/></svg>
+ </button>
+ <span class="b-sep" aria-hidden="true"></span>
+ <button type="button" id="bConnectBtn" aria-pressed="false" onclick="toggleBoardConnect()" title="Connect two cards" aria-label="Connect two cards">
+  <svg class="ico-red" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 18C9 18 15 6 20 6"/><circle cx="6" cy="18" r="2"/><circle cx="18" cy="6" r="2"/></svg>
+ </button>
+ <button type="button" id="bSectionBtn" aria-pressed="false" onclick="toggleBoardDrawSection()" title="Draw section frame (drag on canvas)" aria-label="Draw section frame">
+  <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3" stroke-dasharray="3 2.5"/><path d="M7 9h6"/></svg>
+ </button>
+ <span class="b-sep" aria-hidden="true"></span>
+ <button type="button" onclick="toggleBoardStudio()" title="Presentation Studio" aria-label="Presentation Studio">
+  <svg viewBox="0 0 24 24" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+ </button>
+</div>
+
+<div id="bStampPop" class="b-glass" role="dialog" aria-label="Add decorative stamp" hidden>
+ <button type="button" onclick="addBoardStamp('star')" title="Star">★</button>
+ <button type="button" onclick="addBoardStamp('heart')" title="Heart">♥</button>
+ <button type="button" onclick="addBoardStamp('tape')" title="Tape">▭</button>
+ <button type="button" onclick="addBoardStamp('sparkle')" title="Sparkle">✦</button>
+ <button type="button" onclick="addBoardStamp('pin')" title="Push pin">📍</button>
+ <button type="button" onclick="addBoardStamp('alert')" title="Important">!</button>
+ <button type="button" onclick="addBoardStamp('check')" title="Check">✓</button>
+ <button type="button" onclick="addBoardStamp('crown')" title="Crown">♛</button>
+</div>
+<div id="bFmtBar" class="b-glass" role="toolbar" aria-label="Text formatting" hidden>
+ <button type="button" data-fmt="bold" title="Bold (Ctrl+B)" aria-label="Bold"><strong>B</strong></button>
+ <button type="button" data-fmt="italic" title="Italic (Ctrl+I)" aria-label="Italic"><em>I</em></button>
+ <button type="button" data-fmt="underline" title="Underline (Ctrl+U)" aria-label="Underline"><u>U</u></button>
+ <button type="button" data-fmt="mark" title="Highlight (Ctrl+H)" aria-label="Highlight"><mark>H</mark></button>
+ <button type="button" data-fmt="ul" title="Bulleted list" aria-label="Bulleted list">•</button>
+ <button type="button" data-fmt="ol" title="Numbered list" aria-label="Numbered list">1.</button>
+</div>
+
+<div id="boardFilter" class="b-glass" role="group" aria-label="Tag filter">
+ <span class="b-filter-label">Tag:</span>
+ <div id="bFilterBtns"></div>
+</div>
+
+<div id="bNodeTools" class="b-glass" role="toolbar" aria-label="Selected card tools" hidden>
+ <div id="bNtFmt" class="b-nt-fmt" role="group" aria-label="Text formatting" hidden>
+  <button type="button" data-fmt="bold" title="Bold (Ctrl+B)" aria-label="Bold"><strong>B</strong></button>
+  <button type="button" data-fmt="italic" title="Italic (Ctrl+I)" aria-label="Italic"><em>I</em></button>
+  <button type="button" data-fmt="underline" title="Underline (Ctrl+U)" aria-label="Underline"><u>U</u></button>
+  <button type="button" data-fmt="mark" title="Highlight (Ctrl+H)" aria-label="Highlight"><mark>H</mark></button>
+  <button type="button" data-fmt="ul" title="Bulleted list" aria-label="Bulleted list">•</button>
+  <button type="button" data-fmt="ol" title="Numbered list" aria-label="Numbered list">1.</button>
+  <span class="b-sep" aria-hidden="true"></span>
+ </div>
+ <button type="button" id="bNtMedia" title="Set image or video URL" aria-label="Media">
+  <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="1.5"/><path d="M21 15l-5-5L5 20"/></svg>
+ </button>
+ <button type="button" id="bNtFit" title="Toggle image view: Fit / 1:1" aria-label="Toggle image view" aria-pressed="false">
+  <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M9 4v16M15 4v16" stroke-dasharray="2 2"/></svg>
+ </button>
+ <button type="button" id="bNtNotes" title="Toggle notes on card" aria-label="Toggle notes" aria-pressed="true">
+  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/></svg>
+ </button>
+ <button type="button" id="bNtReveal" title="Hide image until its slide is presented" aria-label="Reveal on present" aria-pressed="false">
+  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+ </button>
+ <button type="button" id="bNtLock" title="Lock or unlock section" aria-label="Lock section" aria-pressed="false" hidden>
+  <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+ </button>
+ <span class="b-sep" aria-hidden="true"></span>
+ <button type="button" id="bNtTag" title="Set tags" aria-label="Tags">
+  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><circle cx="7" cy="7" r="1.2"/></svg>
+ </button>
+ <div id="bNtColors" class="b-nt-colors" role="group" aria-label="Note color" hidden>
+  <button type="button" data-color="amber" title="Amber" aria-label="Amber" style="background:#fbbf24"></button>
+  <button type="button" data-color="blue" title="Blue" aria-label="Blue" style="background:#60a5fa"></button>
+  <button type="button" data-color="green" title="Green" aria-label="Green" style="background:#4ade80"></button>
+  <button type="button" data-color="rose" title="Rose" aria-label="Rose" style="background:#fb7185"></button>
+  <button type="button" data-color="purple" title="Purple" aria-label="Purple" style="background:#a78bfa"></button>
+  <button type="button" data-color="slate" title="Slate" aria-label="Slate" style="background:#94a3b8"></button>
+ </div>
+ <span class="b-sep" aria-hidden="true"></span>
+ <button type="button" id="bNtFront" title="Bring to front" aria-label="Bring to front">
+  <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M4 16V6a2 2 0 0 1 2-2h10"/></svg>
+ </button>
+ <button type="button" id="bNtBack" title="Send to back" aria-label="Send to back">
+  <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="12" height="12" rx="2"/><path d="M8 20h10a2 2 0 0 0 2-2V8"/></svg>
+ </button>
+ <select id="bNtType" title="Switch card type" aria-label="Switch card type" style="height:26px;padding:0 6px;border:1px solid #e2e8f0;border-radius:8px;background:#fff;color:#334155;font:600 11px/1 'Inter',sans-serif;cursor:pointer">
+  <option value="character">Character</option>
+  <option value="note">Note</option>
+  <option value="media">Media</option>
+  <option value="todo">Checklist</option>
+  <option value="text">Text</option>
+ </select>
+ <span class="b-sep" aria-hidden="true"></span>
+ <button type="button" id="bNtDup" title="Duplicate selected card(s) (Ctrl+D)" aria-label="Duplicate">
+  <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+ </button>
+ <button type="button" id="bNtDelete" class="danger" title="Delete selected card" aria-label="Delete card">
+  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M6 6l1 14a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-14"/></svg>
+ </button>
+</div>
+
+<div id="bQuickPop" class="b-glass" role="dialog" aria-label="Card quick editor" hidden>
+ <div class="b-ee-head"><span id="bQpTitle">Image / Video</span><button type="button" id="bQpClose" aria-label="Close">✕</button></div>
+ <input id="bQpInput" type="text" maxlength="2000" placeholder="https://…" autocomplete="off">
+ <div class="b-ee-row" id="bQpMediaActions">
+  <div class="b-seg" role="group" aria-label="Media type">
+   <button type="button" id="bQpKindImage" aria-pressed="true">Image</button>
+   <button type="button" id="bQpKindYoutube" aria-pressed="false">YouTube</button>
+  </div>
+  <button type="button" id="bQpUpload" class="b-upload">Upload</button>
+ </div>
+ <div class="b-ee-row">
+  <button type="button" id="bQpClear" class="b-upload">Clear</button>
+  <button type="button" id="bQpSave" class="b-save">Apply</button>
+ </div>
+</div>
+
+<div id="boardZoom" class="b-glass" role="group" aria-label="Board zoom">
+ <button type="button" id="bSnapBtn" aria-pressed="false" onclick="toggleBoardSnap()" title="Snap cards to grid" aria-label="Snap cards to grid">
+  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h16M4 15h16M9 4v16M15 4v16"/></svg>
+ </button>
+ <span class="b-sep" aria-hidden="true"></span>
+ <button type="button" onclick="boardZoomBy(.83)" title="Zoom out" aria-label="Zoom out">−</button>
+ <button type="button" id="bZoomPct" onclick="boardZoomReset()" title="Reset to 100%">100%</button>
+ <button type="button" onclick="boardZoomBy(1.2)" title="Zoom in" aria-label="Zoom in">＋</button>
+ <button type="button" data-i="fit" onclick="boardFit()" title="Fit board" aria-label="Fit board"></button>
+</div>
+
+<button type="button" id="bMini" title="Minimap. Click to move the view" aria-label="Minimap"><svg id="bMiniSvg"></svg></button>
+
+<div id="bEdgeEditor" class="b-glass" role="dialog" aria-label="Edit connection" hidden>
+ <div class="b-ee-head"><span>Edit connection</span><button type="button" id="bEeClose" aria-label="Close edge editor">✕</button></div>
+ <input id="bEeLabel" type="text" maxlength="120" placeholder="e.g., betrayed, allied with…" aria-label="Relationship label" autocomplete="off">
+ <div class="b-ee-row">
+  <div class="b-ee-colors" role="group" aria-label="Line color">
+   <button type="button" data-color="#ef4444" title="Conflict / Red" style="background:#ef4444"></button>
+   <button type="button" data-color="#0ea5e9" title="Ally / Blue" style="background:#0ea5e9"></button>
+   <button type="button" data-color="#10b981" title="Growth / Green" style="background:#10b981"></button>
+   <button type="button" data-color="#f59e0b" title="Theory / Amber" style="background:#f59e0b"></button>
+   <button type="button" data-color="#8b5cf6" title="Mystery / Purple" style="background:#8b5cf6"></button>
+   <button type="button" data-color="#ec4899" title="Romance / Pink" style="background:#ec4899"></button>
+   <button type="button" data-color="#64748b" title="Neutral / Slate" style="background:#64748b"></button>
+   <button type="button" data-color="#0f172a" title="Ink / Black" style="background:#0f172a"></button>
+  </div>
+  <button type="button" id="bEeDashed" aria-pressed="false" title="Toggle dashed line">Dashed</button>
+ </div>
+ <div class="b-ee-row" role="group" aria-label="Line routing">
+  <button type="button" class="b-ee-route" data-route="curved" aria-pressed="true" title="Curved" aria-label="Curved"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 18C10 18 14 6 20 6"/></svg></button>
+  <button type="button" class="b-ee-route" data-route="straight" aria-pressed="false" title="Straight" aria-label="Straight"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 18L20 6"/></svg></button>
+  <button type="button" class="b-ee-route" data-route="orthogonal" aria-pressed="false" title="Orthogonal" aria-label="Orthogonal"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 18h8V6h8"/></svg></button>
+ </div>
+ <div class="b-ee-row" style="justify-content:flex-end">
+  <button type="button" id="bEeDelete" class="danger">Delete</button>
+ </div>
+</div>
+
+<div id="bModal" class="b-modal-backdrop" hidden>
+ <div class="b-modal" role="dialog" aria-modal="true" aria-labelledby="bModalTitle">
+  <div class="b-modal-head"><h3 id="bModalTitle">Edit Card</h3><button type="button" id="bModalClose" aria-label="Close">✕</button></div>
+  <div class="b-modal-body">
+   <label class="b-field"><span id="bEditTitleLabel">Title / Name</span><input id="bEditTitle" type="text" maxlength="120" autocomplete="off"></label>
+   <div class="b-field-row" id="bEditBadgeRow">
+    <label class="b-field" id="bEditBadgeField"><span>Status badge</span><input id="bEditBadge" type="text" maxlength="24" placeholder="e.g., Suspect, Alive" autocomplete="off"></label>
+    <label class="b-field"><span>Tag</span><input id="bEditChapter" type="text" list="bChapterList" maxlength="40" placeholder="e.g., Act 1, Clue" autocomplete="off"></label>
+   </div>
+   <div id="bEditMediaRow">
+    <label class="b-field"><span id="bEditMediaLabel">Image URL / YouTube URL</span>
+     <span class="b-url-row"><input id="bEditMedia" type="text" maxlength="2000" placeholder="https://…" autocomplete="off"><button type="button" id="bEditUpload" class="b-upload">Upload</button></span>
+    </label>
+    <div class="b-field" id="bEditKindRow"><span>Media type</span>
+     <span class="b-seg" role="group" aria-label="Media type"><button type="button" id="bEditKindImage" aria-pressed="false" onclick="setBoardMediaKind('image')">Image</button><button type="button" id="bEditKindYoutube" aria-pressed="false" onclick="setBoardMediaKind('youtube')">YouTube</button></span>
+    </div>
+   </div>
+   <label class="b-field" id="bEditNotesRow"><span id="bEditNotesLabel">Lore notes / Caption</span><textarea id="bEditNotes" rows="4" maxlength="4000"></textarea></label>
+   <label class="b-check" id="bEditExpandRow"><input type="checkbox" id="bEditExpanded"><span>Show notes on card</span></label>
+  </div>
+  <div class="b-modal-foot">
+   <button type="button" id="bEditDelete" class="danger">Delete card</button>
+   <div class="b-modal-actions"><button type="button" id="bModalCancel">Cancel</button><button type="button" id="bModalSave" class="b-save">Save changes</button></div>
+  </div>
+ </div>
+</div>
+<datalist id="bChapterList"></datalist>
+<div id="bMarquee" hidden aria-hidden="true"></div>
+<div id="bSearchPop" class="b-glass" role="dialog" aria-label="Search board" hidden>
+ <div class="b-search-row">
+  <input id="bSearchInput" type="search" placeholder="Search cards, notes, tags…" autocomplete="off" aria-label="Search board">
+  <button type="button" id="bSearchClose" aria-label="Close search">✕</button>
+ </div>
+ <div id="bSearchResults" class="b-search-results"></div>
+</div>
+<div id="bTimeline" class="b-glass" role="dialog" aria-label="Timeline / Presentation order" hidden>
+ <div class="b-ee-head"><span>Presentation Order</span><button type="button" id="bTlClose" aria-label="Close timeline">✕</button></div>
+ <div id="bTlList" class="b-search-results"></div>
+ <div class="b-ee-row" style="margin-top:8px;justify-content:flex-end">
+  <button type="button" id="bTlPresent" class="b-save">Present</button>
+ </div>
+</div>
+<aside id="bStudio" class="b-glass" role="dialog" aria-label="Presentation Studio" hidden>
+ <div class="b-st-head">
+  <strong>Presentation Studio</strong>
+  <button type="button" id="bStClose" aria-label="Close Presentation Studio">✕</button>
+ </div>
+ <div class="b-st-actions">
+  <button type="button" id="bStAdd">+ Slide</button>
+  <button type="button" id="bStPickBtn" aria-pressed="false" title="Click cards on the board to add/remove from the active slide">Pick on board</button>
+  <button type="button" id="bStPlay" class="b-save">Present</button>
+ </div>
+ <div id="bStSlides" class="b-st-slides"></div>
+ <div id="bStDetail" class="b-st-detail" hidden>
+  <div class="b-st-sub">Items in slide (click to toggle · reusable)</div>
+  <div id="bStPicker" class="b-st-picker"></div>
+ </div>
+</aside>
+<div id="bStNotesBar" class="b-glass" role="region" aria-label="Slide and presenter notes" hidden>
+ <label class="b-st-field"><span>Slide note (on screen)</span><textarea id="bStSlideNote" rows="2" placeholder="Visible caption during presentation…"></textarea></label>
+ <label class="b-st-field"><span>Presenter note (private)</span><textarea id="bStPresNote" rows="2" placeholder="Private talking points…"></textarea></label>
+</div>
+<div id="bPresNotesPop" class="b-glass" role="note" aria-label="Presenter notes" hidden></div>
+<div id="bPresentBar" class="b-glass" role="toolbar" aria-label="Board presentation" hidden>
+ <button type="button" id="bPresPrev" aria-label="Previous card">‹</button>
+ <span id="bPresCount">1 / 1</span>
+ <div class="b-pres-meta"><strong id="bPresTitle"></strong><small id="bPresNote"></small></div>
+ <button type="button" id="bPresNext" aria-label="Next card">›</button>
+ <span class="b-sep" aria-hidden="true"></span>
+ <button type="button" id="bPresNotesBtn" aria-pressed="false" title="Toggle private presenter notes">Notes</button>
+ <button type="button" id="bPresCardNotesBtn" aria-pressed="false" title="Show/hide notes on focused card(s)">Card notes</button>
+ <button type="button" id="bPresHideBtn" aria-pressed="false" title="Completely hide non-active cards until their slide">Hide others</button>
+ <button type="button" id="bPresExit">Exit</button>
+</div>
+<div id="bToast" class="b-glass" role="status" aria-live="polite" hidden></div>
+
+<div id="tools" class="bar center edit">
+ <button type="button" id="undo" data-i="undo" title="Undo (Ctrl+Z)" aria-label="Undo" onclick="historyStep(past,future)"></button>
+ <button type="button" id="redo" data-i="redo" title="Redo (Ctrl+Y)" aria-label="Redo" onclick="historyStep(future,past)"></button>
+ <i></i>
+ <button type="button" id="summaryTool" data-i="summary" title="Add or remove summary on selected topic" aria-label="Toggle summary" onclick="toggleSummary()"></button>
+ <button type="button" id="boundaryTool" data-i="boundary" title="Group selected topic with boundary (Ctrl+Shift+B)" aria-label="Toggle boundary" onclick="toggleBoundary()"></button>
+ <button type="button" id="zoneTool" data-i="zone" title="Create zone from selected topic (Ctrl+Alt+Z) or draw freely" aria-label="Zone" onclick="startZonePlacement()"></button>
+ <button type="button" id="textTool" title="Place text (T)" aria-label="Place text" onclick="placeText()" data-i="text"></button>
+ <i></i>
+ <button type="button" id="resetPos" title="Reset topic positions for this layout" aria-label="Auto layout" onclick="resetTopicPositions()">Auto</button>
+</div>
+
+<footer class="edit">Drag to reorder or detach · Double-click to edit · Drag canvas to pan</footer>
+
+<div id="zoom" class="bar edit"><button type="button" onclick="scaleBy(.83)" title="Zoom out" aria-label="Zoom out">−</button><button type="button" id="percent" onclick="scaleBy(1/z)" title="Actual size">100%</button><button type="button" onclick="scaleBy(1.2)" title="Zoom in" aria-label="Zoom in">＋</button><i></i><button type="button" data-i="fit" onclick="fit()" title="Fit map" aria-label="Fit map"></button></div>
+
+<div id="contextBar" class="bar ctx" role="toolbar" aria-label="Contextual controls" hidden>
+ <div id="fmtGroup" class="ctx-group" role="group" aria-label="Text formatting" hidden>
+  <button type="button" class="fmt-btn" data-fmt="bold" title="Bold (Ctrl+B)" aria-label="Bold" aria-pressed="false"><span>B</span></button>
+  <button type="button" class="fmt-btn" data-fmt="italic" title="Italic (Ctrl+I)" aria-label="Italic" aria-pressed="false"><span class="it">I</span></button>
+  <button type="button" class="fmt-btn" data-fmt="underline" title="Underline (Ctrl+U)" aria-label="Underline" aria-pressed="false"><span class="un">U</span></button>
+  <i></i>
+  <button type="button" class="fmt-btn clear" data-fmt="clear" title="Clear formatting">Clear</button>
+ </div>
+ <div id="topicGroup" class="ctx-group" role="group" aria-label="Topic options" hidden>
+  <button type="button" data-i="child" title="Add child (Tab)" aria-label="Add child" onclick="addTopic('child')"></button>
+  <button type="button" data-i="peer" id="peer" title="Add sibling (Enter)" aria-label="Add sibling" onclick="addTopic('peer')"></button>
+  <button type="button" id="connect" title="Relationship (R)" aria-label="Relationship" data-i="link" onclick="beginLink()"></button>
+  <button type="button" id="addNote" title="Topic note (N)" aria-label="Topic note" onclick="openBubble(active,true)" data-i="note"></button>
+  <button type="button" id="imgBtn" title="Add image" aria-label="Add image" data-i="image" onclick="importImage()"></button>
+  <button type="button" id="imgRemove" class="danger" title="Remove topic image" aria-label="Remove image" onclick="removeImage()" hidden>Remove</button>
+  <i></i>
+  <button type="button" id="styleBtn" aria-expanded="false" aria-controls="stylePopover">Style</button>
+  <button type="button" id="autoSizeBtn" title="Reset this bubble to automatic size">Auto size</button>
+  <i></i>
+  <button type="button" id="editBtn" data-i="pen" title="Edit topic (F2)" aria-label="Edit topic" onclick="inlineEdit(active)"></button>
+  <button type="button" data-i="trash" id="trash" title="Delete branch (Delete)" aria-label="Delete topic" onclick="removeTopic()"></button>
+ </div>
+ <div id="connGroup" class="ctx-group" role="group" aria-label="Connection style" hidden>
+  <span class="ctx-label">Connection</span>
+  <button type="button" data-conn="default" aria-pressed="false" title="Use the map connection style">Default</button>
+  <button type="button" data-conn="curved" aria-pressed="false">Curved</button>
+  <button type="button" data-conn="straight" aria-pressed="false">Straight</button>
+  <button type="button" data-conn="orthogonal" aria-pressed="false">Orthogonal</button>
+  <button type="button" id="connBranchBtn" class="link-btn" title="Apply the active style to every connection below this topic">Apply to branch</button>
+ </div>
+</div>
+
+<div id="stylePopover" class="pop" role="dialog" aria-label="Topic style" hidden>
+ <p class="pop-title">Topic style</p>
+ <div class="pop-row"><span class="lbl">Fill</span><input type="color" id="stFill" aria-label="Topic fill color"><button type="button" class="ghost" data-auto="fill" title="Use default fill">Auto</button></div>
+ <div class="pop-row"><span class="lbl">Text</span><input type="color" id="stColor" aria-label="Topic text color"><button type="button" class="ghost" data-auto="color" title="Use default text color">Auto</button></div>
+ <div class="pop-row"><span class="lbl">Border</span><input type="color" id="stBorder" aria-label="Topic border color"><button type="button" class="ghost" data-auto="border" title="Use default border color">Auto</button></div>
+ <div class="pop-row"><label for="stRadius">Shape</label><select id="stRadius"><option value="">Default</option><option value="8">Soft corners</option><option value="14">Rounded</option><option value="999">Pill</option></select></div>
+ <div class="pop-row"><label for="stSize">Text size</label><select id="stSize"><option value="">Default</option><option value="13">Small, 13</option><option value="15">Regular, 15</option><option value="18">Medium, 18</option><option value="22">Large, 22</option><option value="28">Display, 28</option></select></div>
+ <div class="pop-row"><button type="button" id="stApplyLevel" title="Apply this bubble's style to all topics at the same depth">Apply to level</button><button type="button" id="stApplyBranch" title="Apply this style to all siblings under the same parent">Apply to branch</button></div>
+ <div class="pop-foot"><button type="button" id="stReset">Reset style</button><button type="button" id="stDone" class="primary">Done</button></div>
+</div>
+
+<div id="zoneBar" class="bar ctx" role="toolbar" aria-label="Zone options" hidden>
+ <span class="ctx-label">Zone</span>
+ <label class="swatch" title="Background color"><input type="color" id="znFill" aria-label="Zone background color"></label>
+ <label class="swatch" title="Border color"><input type="color" id="znBorder" aria-label="Zone border color"></label>
+ <select id="znStyle" aria-label="Zone border style" title="Border style"><option value="solid">Solid</option><option value="dashed">Dashed</option><option value="dotted">Dotted</option></select>
+ <input type="range" id="znOpacity" min="10" max="100" step="5" aria-label="Zone opacity" title="Zone opacity">
+ <span id="znOpacityVal" class="ctx-val" aria-hidden="true">80%</span>
+ <i></i>
+ <button type="button" id="znLock" aria-pressed="false" title="Lock zone so canvas drags pass through">Lock</button>
+ <button type="button" id="znRename" title="Rename zone">Rename</button>
+ <button type="button" id="znDelete" class="danger" title="Remove zone (keeps everything on the canvas)">Remove</button>
+</div>
+
+<section id="deck">
+ <article id="sheet">
+  <small id="crumb"></small>
+  <h1 id="titleSlide"></h1>
+  <svg id="brace" viewBox="0 0 52 240" preserveAspectRatio="none" aria-hidden="true"><path vector-effect="non-scaling-stroke" d="M50 2 C26 2 26 17 26 40 V92 Q26 120 2 120 Q26 120 26 148 V200 Q26 238 50 238"/></svg>
+  <div id="points"></div>
+ </article>
+</section>
+<div id="morphGhosts" aria-hidden="true"></div>
+<div id="imageViewer" hidden role="dialog" aria-modal="true" aria-label="Image preview">
+ <img id="imageViewerPic" alt="">
+ <button type="button" id="imageViewerClose" aria-label="Close image preview" title="Close (Esc)">✕</button>
+</div>
+<aside id="stageNote" aria-live="polite" hidden><div id="stageNoteBody"></div></aside>
+
+<div class="bar center" id="nav">
+ <select aria-label="Presentation style" id="styleMode" onchange="step(0)"><option>Canvas</option><option selected>Slides</option></select>
+ <button type="button" onclick="step(-1)" id="prev" aria-label="Previous">‹</button>
+ <small id="count"></small>
+ <b id="caption"></b>
+ <button type="button" onclick="step(1)" id="next" aria-label="Next">›</button>
+ <i></i>
+ <button type="button" id="notesToggle" data-i="note" aria-pressed="true" aria-label="Topic notes" title="Show topic notes (N)" onclick="togglePresentNotes()"><span class="wide">Notes</span></button>
+ <button type="button" id="motionBtn" aria-expanded="false" aria-controls="motionPanel" title="Animation settings" aria-label="Animation settings">Motion</button>
+ <button type="button" data-i="fit" title="Fullscreen" aria-label="Fullscreen" onclick="document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()"></button>
+ <button type="button" onclick="exitShow()">Exit</button>
+</div>
+<div id="motionPanel" role="dialog" aria-label="Animation settings" hidden>
+ <label for="moStyle"><span>Transition style</span><select id="moStyle"><option value="morph">Morph</option><option value="fade">Fade</option><option value="none">None</option></select></label>
+ <label for="moSpeed"><span>Animation speed</span><select id="moSpeed"><option value="fast">Fast</option><option value="normal">Normal</option><option value="slow">Slow</option></select></label>
+ <label for="moReveals"><span>Animated branch reveals</span><input type="checkbox" id="moReveals" checked></label>
+ <label for="moNotes"><span>Show topic notes</span><input type="checkbox" id="moNotes" checked></label>
+</div>
+
+<aside hidden id="bubblePanel">
+ <div class="row"><b id="noteHeading"></b><button type="button" onclick="closeBubble()" aria-label="Close note">✕</button></div>
+ <div class="row"><button type="button" data-cmd="bold" title="Bold" aria-label="Bold"><b>B</b></button><button type="button" data-cmd="italic" title="Italic" aria-label="Italic"><em>I</em></button><button type="button" data-cmd="underline" title="Underline" aria-label="Underline"><u>U</u></button><button type="button" data-cmd="insertUnorderedList" title="Bullets" aria-label="Bulleted list">• ☰</button><button type="button" data-cmd="insertOrderedList" title="Numbered list" aria-label="Numbered list">1. ☰</button><button type="button" data-cmd="createLink">Link</button></div>
+ <div id="noteBody" contenteditable="true" role="textbox" aria-multiline="true" aria-label="Topic note"></div>
+ <div class="row"><small id="noteStatus" style="flex:1">Saves as you type</small><button type="button" onclick="noteBody.replaceChildren();noteBody.oninput();closeBubble()">Clear</button><button type="button" onclick="closeBubble()">Done</button></div>
+</aside>
+
+<dialog id="noteBox"><form id="noteForm"><h3 id="noteTitle"></h3><small id="noteHelp"></small><textarea id="words" maxlength="1000" aria-label="Text"></textarea><div class="row"><button type="button" id="erase">Delete</button><button type="button" onclick="noteBox.close()">Cancel</button><button class="primary">Save</button></div></form></dialog>
+
+<dialog id="files" class="menu-dialog">
+ <div class="menu-head"><h3>Menu</h3><button type="button" onclick="files.close()" aria-label="Close menu">✕</button></div>
+ <div class="menu-group map-only">
+  <button type="button" data-i="filePlus" onclick="files.close();newMap()">New blank map</button>
+  <button type="button" data-i="template" onclick="resetTemplate()">New from template</button>
+  <button type="button" data-i="pen" onclick="files.close();renameMap()">Rename map</button>
+ </div>
+ <hr class="menu-sep map-only">
+ <div class="menu-group map-only">
+  <button type="button" data-i="upload" onclick="pick.click()">Open map (.json)</button>
+  <button type="button" data-i="download" onclick="downloadMap()">Save a copy (.json)</button>
+ </div>
+ <hr class="menu-sep map-only">
+ <label class="menu-pref map-only"><span>Drag mode</span><select id="dragMode" aria-label="Drag mode"><option value="auto">Auto-snap</option><option value="free">Free position</option></select></label>
+ <hr class="menu-sep map-only">
+ <div class="menu-group board-only">
+  <button type="button" data-i="filePlus" onclick="boardNew()">New blank board</button>
+  <button type="button" data-i="pen" onclick="boardRename()">Rename board</button>
+ </div>
+ <hr class="menu-sep board-only">
+ <div class="menu-group board-only">
+  <button type="button" data-i="upload" onclick="boardImportPick()">Open board (.json)</button>
+  <button type="button" data-i="download" onclick="boardExport()">Save board (.json)</button>
+  <button type="button" data-i="download" onclick="boardExportSvg()">Export board (.svg)</button>
+ </div>
+ <input hidden type="file" id="pick" accept=".json">
+ <input hidden type="file" id="boardPick" accept=".json">
+ <input hidden type="file" id="imgPick" accept="image/*">
+</dialog>
+
+<dialog id="tree"><h3>Outline</h3><div id="outline"></div><button type="button" onclick="tree.close()">Close</button></dialog>
+
+<script src="js/rich.js?v=20261224-1"></script>
+<script src="js/notes.js?v=20261224-1"></script>
+<script src="js/app.js?v=20261225-8"></script>
+<script src="js/board.js?v=20261225-31"></script>
+</body>
+</html>
